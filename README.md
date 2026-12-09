@@ -13,7 +13,7 @@ This repository is the work that fixed it. `app.py` extracts the raw table, prof
 | Columns | 31 in, 29 out |
 | Rows removed | 1,160, 11.4% of the extract |
 | Missing cells | 20,027, across 13 columns |
-| Output table | `dbo.space_tourismB_clean` in the same database |
+| Output table | `dbo.[space tourismB_clean]` in the same database |
 
 ## What is in this repository
 
@@ -24,7 +24,7 @@ requirements.txt       the packages app.py imports
 screenshots/           the profile, the cleaning run, before and after, and the dashboard
 ```
 
-The Power BI file itself (746 KB) is not here. `dashboard.pbix` stays in the project's Drive folder, and `screenshots/01-dashboard-overview.png` is the page inside it. The other `dashboard.pbix` in that folder is 0 bytes.
+The Power BI file itself (746 KB) is not in this repository. `screenshots/01-dashboard-overview.png` is the page inside it.
 
 ## The problem
 
@@ -59,7 +59,7 @@ Six destinations, five seat classes, 24 launch providers and 24 launch sites app
 
 ## The cleaning pipeline
 
-`app.py` is a Streamlit app with a sidebar connection form and four steps: `Load Data` reads the source table, `Run Cleaning` applies the rules below, the next tab profiles the cleaned table column by column against the raw one, and the last writes the result to `dbo.space_tourismB_clean`. The outliers the IQR rule removes are kept in the session so they can be inspected rather than just deleted.
+`app.py` is a Streamlit app with a sidebar connection form and four steps: `Load Data` reads the source table, `Run Cleaning` applies the rules below, the next tab profiles the cleaned table column by column against the raw one, and the last writes the result to `dbo.[space tourismB_clean]`. The outliers the IQR rule removes are kept in the session so they can be inspected rather than just deleted.
 
 | Step | Rule |
 | --- | --- |
@@ -79,7 +79,7 @@ Each rule carries a note that the cleaned profile shows next to the column it ch
 
 ## The output
 
-The recorded run took the table from 10,180 rows to 9,020 and wrote all 9,020 into `dbo.space_tourismB_clean` (screenshots 09, 10 and 18). That run is the notebook's, and the last note on this page explains how it differs from a run of `app.py`. 1,160 rows left the table, 11.4% of the extract: the 180 duplicates and 979 rows flagged as price outliers account for 1,159 of them, and the last row went on the negative-lead-time rule.
+The recorded run took the table from 10,180 rows to 9,020 and wrote all 9,020 into `dbo.[space tourismB_clean]`. These run figures are read off screenshots 09, 10 and 18, because no notebook or run log is committed here. The last note on this page explains how that run differs from a run of `app.py`. 1,160 rows left the table, 11.4% of the extract: the 180 duplicates and 979 rows flagged as price outliers account for 1,159 of them, and the last row went on the negative-lead-time rule.
 
 What changed, column by column:
 
@@ -124,9 +124,9 @@ One page, `Overview`, on a dark theme with a title bar and three slicers: Year, 
 
 ## Where the figures come from
 
-Every number above was read from the screenshots in `screenshots/`: the notebook run for the profile, the cleaning, the row counts and the correlations, and the report page for the cards and the charts. Nothing is estimated or rounded to a nicer number. Where a chart shows a rounded label, the label is what is quoted. Where a table row is cut off at the edge of the screenshot, no figure is given for it.
+Every number above was read from the screenshots in `screenshots/`: the cleaning-run screenshots for the profile, the cleaning, the row counts and the correlations, and the report page for the cards and the charts. No notebook that produces them is committed. Nothing is estimated or rounded to a nicer number. Where a chart shows a rounded label, the label is what is quoted. Where a table row is cut off at the edge of the screenshot, no figure is given for it.
 
-One gap worth naming. The recorded run flagged outliers on `ticket_price_usd` alone, while `app.py` applies the IQR rule to six numeric columns. Running the app as it stands will remove more rows than the 9,020 recorded here, and the size of that difference has not been measured, so that row count belongs to the run shown and not to a fresh one.
+One gap worth naming. The run in the screenshots flagged outliers on `ticket_price_usd` alone, while `app.py` applies the IQR rule to six numeric columns. Running the app as it stands will remove more rows than the 9,020 recorded here, and the size of that difference has not been measured, so that row count belongs to the run shown and not to a fresh one.
 
 ## Running it
 
@@ -135,4 +135,4 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The app needs a SQL Server instance holding the raw table. Its defaults are `.\SQLEXPRESS`, database `space tourism bookings`, source table `space_tourism_bookings` and target table `space_tourismB_clean`; all four are editable in the sidebar. No connection string or credential is stored in this repository.
+The app needs a SQL Server instance holding the raw table. Its defaults are `.\SQLEXPRESS`, database `space tourism bookings`, source table `space_tourism_bookings` and target table `space tourismB_clean` (with a space); all four are editable in the sidebar. No connection string or credential is stored in this repository.
