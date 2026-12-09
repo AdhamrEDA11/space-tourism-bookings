@@ -152,3 +152,26 @@ streamlit run app.py
 ```
 
 The app needs a SQL Server instance holding the raw table. Its defaults are `.\SQLEXPRESS`, database `space tourism bookings`, source table `space_tourism_bookings` and target table `space tourismB_clean` (with a space); all four are editable in the sidebar. No connection string or credential is stored in this repository.
+
+### Pointing it at your own instance
+
+Every default is read from an environment variable first, so a machine can be aimed at its own instance without editing `app.py`. The sidebar fields start from these values and can still be changed for a run.
+
+| Variable | Default |
+| --- | --- |
+| `SPACE_TOURISM_SERVER` | `.\SQLEXPRESS` |
+| `SPACE_TOURISM_DATABASE` | `space tourism bookings` |
+| `SPACE_TOURISM_SOURCE_TABLE` | `space_tourism_bookings` |
+| `SPACE_TOURISM_TARGET_TABLE` | `space tourismB_clean` |
+| `SPACE_TOURISM_DRIVER` | `ODBC Driver 18 for SQL Server` |
+| `SPACE_TOURISM_USER`, `SPACE_TOURISM_PASSWORD` | unset |
+
+With `SPACE_TOURISM_USER` set the connection uses SQL authentication; with it unset it uses Windows authentication (`Trusted_Connection`), which needs a Windows host. Credentials are read from the environment only: they are never typed into the sidebar and never stored here.
+
+Table names are quoted before they go into the query, so the space in `space tourismB_clean` reads correctly and a schema-qualified name such as `dbo.space_tourism_bookings` also works.
+
+### What cannot be reproduced without the source database
+
+The raw table is not published, so a clone cannot produce one figure on this page. The app has nothing to extract until `dbo.space_tourism_bookings` exists in a database of its own, and the cleaned table `dbo.[space tourismB_clean]` cannot be rebuilt from the repository either. Everything quoted above was read from the screenshots in `screenshots/`, which record the run against the original database; they are evidence, not reproducible output. What a clone can do is read the code and the rules, and run the app against its own copy of the extract.
+
+One spelling note: `app.py`, this README and the Analysis & Design document name the cleaned table `space tourismB_clean`, with a space, which is the name the recorded run wrote. The case study spells it `space_tourismB_clean`, with an underscore, in one sentence.

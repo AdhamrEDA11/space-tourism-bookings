@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -39,19 +40,53 @@ SKEWED_COLS_FOR_LOG_VIEW = ['ticket_price_usd', 'price_local_currency', 'days_be
 OUTLIER_COLS = ['age', 'ticket_price_usd', 'training_hours_completed', 'gforce_tolerance_score', 'health_clearance_score', 'luggage_weight_kg']
 
 
-def get_engine(server, database, driver="ODBC Driver 18 for SQL Server"):
-    params = urllib.parse.quote_plus(
-        f"Driver={{{driver}}};"
-        f"Server={server};"
-        f"Database={database};"
-        "Trusted_Connection=yes;"
-        "TrustServerCertificate=yes;"
-    )
+def _env(name, default):
+    """Environment variable if it is set and not empty, otherwise the default."""
+    value = os.environ.get(name)
+    return value if value else default
+
+
+# Connection defaults. Set the SPACE_TOURISM_* variables in the environment to
+# change them without editing this file; the sidebar fields start from these
+# values and can still be changed per run. Credentials are never read from the
+# sidebar and never stored in the repository.
+DEFAULT_DRIVER = _env("SPACE_TOURISM_DRIVER", "ODBC Driver 18 for SQL Server")
+DEFAULT_SERVER = _env("SPACE_TOURISM_SERVER", r".\SQLEXPRESS")
+DEFAULT_DATABASE = _env("SPACE_TOURISM_DATABASE", "space tourism bookings")
+DEFAULT_SOURCE_TABLE = _env("SPACE_TOURISM_SOURCE_TABLE", "space_tourism_bookings")
+DEFAULT_TARGET_TABLE = _env("SPACE_TOURISM_TARGET_TABLE", "space tourismB_clean")
+DEFAULT_USER = _env("SPACE_TOURISM_USER", "")
+DEFAULT_PASSWORD = _env("SPACE_TOURISM_PASSWORD", "")
+
+
+def get_engine(server, database, driver=None, username=None, password=None):
+    """SQL Server engine. SQL authentication when a username is given, Windows
+    authentication (Trusted_Connection) when it is not."""
+    driver = driver or DEFAULT_DRIVER
+    username = DEFAULT_USER if username is None else username
+    password = DEFAULT_PASSWORD if password is None else password
+    parts = [
+        f"Driver={{{driver}}}",
+        f"Server={server}",
+        f"Database={database}",
+        "TrustServerCertificate=yes",
+    ]
+    if username:
+        parts += [f"UID={username}", f"PWD={password}"]
+    else:
+        parts.append("Trusted_Connection=yes")
+    params = urllib.parse.quote_plus(";".join(parts) + ";")
     return create_engine(f"mssql+pyodbc:///?odbc_connect={params}")
 
 
+def quote_table(name):
+    """[schema].[table] for each dotted part, so a name with a space in it or a
+    schema prefix reads correctly instead of breaking the query."""
+    return ".".join("[" + part.strip().strip("[]") + "]" for part in name.split("."))
+
+
 def read_table(engine, table_name):
-    return pd.read_sql(f"SELECT * FROM {table_name}", engine)
+    return pd.read_sql(f"SELECT * FROM {quote_table(table_name)}", engine)
 
 
 def write_table(engine, df, table_name, schema="dbo", if_exists="replace"):
@@ -251,10 +286,16 @@ st.caption("Extract from SQL Server → Explore → Clean → Explore again → 
 
 with st.sidebar:
     st.header("🔌 Database Connection")
-    server = st.text_input("Server", r".\SQLEXPRESS")
-    database = st.text_input("Database", "space tourism bookings")
-    source_table = st.text_input("Source table", "space_tourism_bookings")
-    target_table = st.text_input("Target table (cleaned)", "space tourismB_clean")
+    server = st.text_input("Server", DEFAULT_SERVER)
+    database = st.text_input("Database", DEFAULT_DATABASE)
+    source_table = st.text_input("Source table", DEFAULT_SOURCE_TABLE)
+    target_table = st.text_input("Target table (cleaned)", DEFAULT_TARGET_TABLE)
+    st.caption(
+        "The defaults come from the SPACE_TOURISM_SERVER, _DATABASE, _SOURCE_TABLE, "
+        "_TARGET_TABLE and _DRIVER environment variables. Credentials come from "
+        "SPACE_TOURISM_USER and _PASSWORD: set a user for SQL authentication, leave it "
+        "unset for Windows authentication. Neither is entered here or stored in the repo."
+    )
     load_clicked = st.button("Load Data", use_container_width=True, type="primary")
 
     st.divider()
