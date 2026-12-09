@@ -1,6 +1,6 @@
-[![The cover of the Space Tourism case study](images/00-cover.png)](docs/case-study.pdf)
+[![The cover of the Space Tourism Analysis & Design document](images/00-analysis-and-design.png)](docs/analysis-and-design.pdf)
 
-**[Read the case study (PDF)](docs/case-study.pdf)** · 7 pages, with the pipeline, the numbers and the limits
+**[Read the Analysis & Design document (PDF)](docs/analysis-and-design.pdf)** · 44 pages, with the analysis, the design of the cleaning pipeline, the report and how each figure was validated
 
 # Space tourism bookings: a cleaning pipeline and a one-page Power BI overview
 
@@ -8,24 +8,32 @@ A booking extract of 10,180 rows and 31 columns landed in SQL Server with duplic
 
 This repository is the work that fixed it. `app.py` extracts the raw table, profiles it, applies the cleaning rules, profiles the result again column by column so each rule can be checked against the column it changed, and writes the cleaned table back to SQL Server. On top of the cleaned table sits a one-page Power BI report that answers how many bookings hold, who is flying, and which providers, channels and seat classes carry the money.
 
+[![The cover of the Space Tourism case study](images/00-cover.png)](docs/case-study.pdf)
+
+**[Read the case study (PDF)](docs/case-study.pdf)** · 7 pages, with the pipeline, the numbers and the limits
+
+That case study is a finished PDF with no source behind it, so it stays as it was published. The Analysis & Design document registers two figures in it that do not hold up: 20,027 missing cells, where the notebook's own profile sums to 19,947, and implied rates of EUR 10.92 and GBP 10.91, where the profile gives 10.948 and 10.362. Where the two disagree, the document carries the correction.
+
 | | |
 | --- | --- |
 | Rows in | 10,180, of which 10,000 are distinct `booking_id` values |
 | Rows out | 9,020 |
 | Columns | 31 in, 29 out |
 | Rows removed | 1,160, 11.4% of the extract |
-| Missing cells | 20,027, across 13 columns |
+| Missing cells | 20,027 in the case study, across 13 columns; 19,947 by the profile's own sum, as the Analysis & Design document shows |
 | Output table | `dbo.[space tourismB_clean]` in the same database |
 
 ## What is in this repository
 
 ```
-README.md              this file
-images/00-cover.png    the cover of the case study
-app.py                 the Streamlit app: extract, profile, clean, re-profile, load
-requirements.txt       the packages app.py imports
-docs/case-study.pdf    the written case study, 7 pages
-screenshots/           the profile, the cleaning run, before and after, and the dashboard
+README.md                           this file
+images/00-analysis-and-design.png   the cover of the Analysis & Design document
+docs/analysis-and-design.pdf        the Analysis & Design document, 44 pages
+images/00-cover.png                 the cover of the case study
+app.py                              the Streamlit app: extract, profile, clean, re-profile, load
+requirements.txt                    the packages app.py imports
+docs/case-study.pdf                 the written case study, 7 pages
+screenshots/                        the profile, the cleaning run, before and after, and the dashboard
 ```
 
 The Power BI file itself (746 KB) is not in this repository. `screenshots/01-dashboard-overview.png` is the page inside it.
