@@ -1,0 +1,137 @@
+# Space tourism bookings: a cleaning pipeline and a one-page Power BI overview
+
+![The overview page of the space tourism report](screenshots/01-dashboard-overview.png)
+
+A booking extract of 10,180 rows and 31 columns landed in SQL Server with duplicate bookings, an age column running from -5 to 999, dates in several formats, and a rating column that only means anything for flights that have already happened. Reported straight from that table, every total would have been wrong.
+
+This repository is the work that fixed it. `app.py` extracts the raw table, profiles it, applies the cleaning rules, profiles the result again column by column so each rule can be checked against the column it changed, and writes the cleaned table back to SQL Server. On top of the cleaned table sits a one-page Power BI report that answers how many bookings hold, who is flying, and which providers, channels and seat classes carry the money.
+
+| | |
+| --- | --- |
+| Rows in | 10,180, of which 10,000 are distinct `booking_id` values |
+| Rows out | 9,020 |
+| Columns | 31 in, 28 out |
+| Rows removed | 1,160, 11.4% of the extract |
+| Missing cells | 20,027, across 13 columns |
+| Output table | `dbo.space_tourismB_clean` in the same database |
+
+## What is in this repository
+
+```
+README.md              this file
+app.py                 the Streamlit app: extract, profile, clean, re-profile, load
+requirements.txt       the packages app.py imports
+screenshots/           the profile, the cleaning run, before and after, and the dashboard
+```
+
+The Power BI file itself (746 KB) is not here. `dashboard.pbix` stays in the project's Drive folder, and `screenshots/01-dashboard-overview.png` is the page inside it. The other `dashboard.pbix` in that folder is 0 bytes.
+
+## The problem
+
+A booking table is only as good as its worst column. Before anything could be charted, the raw extract had to answer four questions: how many rows are real, which empty cells mean "no value" and which mean "not applicable yet", which numbers are impossible, and which of the spellings of the same category are the same category.
+
+The extract was built as a test of exactly that. It is generated rather than exported from a live booking system, and the app's sidebar records that 180 exact duplicate rows were injected on purpose. The defects below are therefore deliberate, and the pipeline is judged on whether it finds all of them.
+
+## The input
+
+One table, `dbo.space_tourism_bookings`, in a SQL Server database named `space tourism bookings`. One row per booking, 31 columns:
+
+- **Passenger:** `passenger_name`, `age`, `nationality`, `medical_conditions_disclosed`, `previous_spaceflights`, `loyalty_tier`
+- **Flight:** `launch_provider`, `launch_site`, `destination`, `seat_class`, `crew_size`, `launch_date`
+- **Commercial:** `currency`, `ticket_price_usd`, `price_local_currency`, `payment_method`, `booking_channel`, `discount_code_used`, `referral_source`, `booking_created_at`
+- **Operations:** `training_hours_completed`, `gforce_tolerance_score`, `health_clearance_score`, `spacesuit_size`, `luggage_weight_kg`, `insurance_purchased`
+- **Outcome:** `booking_status`, `post_flight_rating`, `special_requests`, `agent_notes`
+
+Six destinations, five seat classes, 24 launch providers and 24 launch sites appear in the data, which is what makes the category cleanup matter rather than being cosmetic.
+
+## What the profile found
+
+`df.isnull().sum()`, `df.describe()`, `df.describe(include='O')` and a count plot per category, run on the raw table (screenshots 02 to 08):
+
+- **Duplicates.** 10,180 rows against 10,000 distinct `booking_id` values.
+- **Missing values in 13 of the 31 columns,** 20,027 cells in total: `post_flight_rating` 8,662, `discount_code_used` 5,767, `special_requests` 1,012, `luggage_weight_kg` 733, `training_hours_completed` 608, `gforce_tolerance_score` 516, `health_clearance_score` 515, `age` 507, `ticket_price_usd` 408, `spacesuit_size` 407, `price_local_currency` 316, `nationality` 291, `insurance_purchased` 285.
+- **Impossible values.** `age` reached -5 at the bottom and 999 at the top. A single `ticket_price_usd` reached $14.46bn. `luggage_weight_kg` contained zeros, and `gforce_tolerance_score` and `health_clearance_score` ran past their ceilings.
+- **Dates.** `launch_date` and `booking_created_at` arrived in mixed formats, and some bookings were created after the launch they book, which is a lead time of minus something.
+- **Category text.** `booking_status` held 16 distinct spellings of four states: `Confirmed`, `CONFIRMED`, `cancelled`, `Pending Payment`, `pending payment`, `WAITLISTED` and the rest. `nationality` had 63 distinct values including `Indian` and `indian`. Provider names carried stray spaces (`" Virgin Galactic "`).
+- **Structural missingness.** `post_flight_rating` is empty for 8,662 rows because only a confirmed, already-flown booking has a rating. That is not damage to repair. Imputing it would have invented 8,662 opinions.
+- **Two price columns in different currencies.** `ticket_price_usd` and `price_local_currency` do not convert at one rate per currency: the implied rate averages 12.66 for USD, 18.62 for AED, 10.92 for EUR, 10.91 for GBP and 152.17 for JPY (screenshot 11). The pipeline reports that spread rather than silently "fixing" prices.
+
+## The cleaning pipeline
+
+`app.py` is a Streamlit app with a sidebar connection form and four steps: `Load Data` reads the source table, `Run Cleaning` applies the rules below, the next tab profiles the cleaned table column by column against the raw one, and the last writes the result to `dbo.space_tourismB_clean`. The outliers the IQR rule removes are kept in the session so they can be inspected rather than just deleted.
+
+| Step | Rule |
+| --- | --- |
+| Drop columns | `special_requests`, `agent_notes`, `discount_code_used` |
+| Remove duplicates | Exact duplicate rows |
+| Missing nationality | Filled with `unknown` instead of dropping the row |
+| Range validation | `age` in [18, 90], `gforce_tolerance_score` ≤ 10, `health_clearance_score` in [0, 100], `post_flight_rating` in [1, 5], `previous_spaceflights` ≥ 0, `luggage_weight_kg` ≠ 0. Invalid values become missing, then get imputed |
+| Imputation | Mean for continuous columns, mode for `spacesuit_size`, `luggage_weight_kg` and `previous_spaceflights`, `False` for `insurance_purchased` |
+| Dates | Both date columns parsed to one datetime type, missing dates filled with the most common date |
+| Feature engineering | `days_before_launch` = `launch_date` − `booking_created_at`, and bookings with a negative lead time are removed |
+| Text | Trimmed, lowercased and whitespace-collapsed across every text column except `booking_id` |
+| Rating | Imputed only for confirmed bookings whose launch date has passed. Every other row stays empty on purpose |
+| Outliers | IQR rule on `age`, `ticket_price_usd`, `training_hours_completed`, `gforce_tolerance_score`, `health_clearance_score`, `luggage_weight_kg` |
+| Rounding | Whole numbers for `age`, `training_hours_completed` and `previous_spaceflights`, 1 decimal for the rating, 2 for the scores and the luggage weight |
+
+Each rule carries a note that the cleaned profile shows next to the column it changed, so a reader of the app sees why a column looks the way it does.
+
+## The output
+
+The recorded run took the table from 10,180 rows to 9,020 and wrote all 9,020 into `dbo.space_tourismB_clean` (screenshots 09, 10 and 18). 1,160 rows left the table, 11.4% of the extract: the 180 duplicates and 979 rows flagged as price outliers account for 1,159 of them, and the last row went on the negative-lead-time rule.
+
+What changed, column by column:
+
+| | Raw | Cleaned |
+| --- | --- | --- |
+| Rows | 10,180 | 9,020 |
+| Columns | 31 | 28 |
+| `age` range | -5 to 999 | 18 to 87 |
+| `ticket_price_usd` maximum | $14.46bn | $200.5M |
+| `booking_status` | 16 spellings of four states | `confirmed`, `cancelled`, `waitlisted`, `pending payment` |
+| `nationality` | 63 values including `Indian` and `indian`, 291 blanks | lowercase throughout, `unknown` in place of blanks |
+| `days_before_launch` | does not exist | 0 to 899 days, median 448 |
+| Missing cells | 20,027 | 7,678, all of them `post_flight_rating` |
+
+The app keeps a before-and-after pair for every numeric and categorical column (screenshots 13 and 15), so each rule can be checked against the column it touched rather than taken on trust. The log-transformed view (screenshots 12 and 14) exists because the price and lead-time columns stay right-skewed after cleaning, and the shape is easier to read on a log scale.
+
+Two things the cleaned profile shows that the raw one could not. `post_flight_rating` is still empty for most rows by design: 1,342 of the 9,020 carry a rating, so any average rating is an average of those 1,342 and not of the whole table. And `crew_size` moves against `ticket_price_usd` at -0.68, the strongest relationship among the numeric columns: the larger the crew, the cheaper the seat (screenshot 17).
+
+## The dashboard
+
+One page, `Overview`, on a dark theme with a title bar and three slicers: Year, nationality and Launch Site. Six cards across the top, then bookings by month, the age split, revenue by booking channel, revenue by seat class, revenue by month, revenue by launch provider, and four gauges for booking status.
+
+**The cards.** 9.02K bookings, $306.09bn revenue, an average ticket price of 33.93M, an average rating of 4.4 and an average G-force tolerance of 7.18.
+
+**Status.** Confirmed 65%, Cancelled 12%, pending Payment 8%, Waitlisted 14%. The four gauges round to 99%, not 100%.
+
+**Who is flying.** 46-60 is the largest age group at 31%, then 36-45 at 33%, 26-35 at 20%, 18-25 at 9% and 60+ at 7%. On the cleaned data, 57.3% of passengers have flown before and 42.7% are on their first flight (screenshot 16).
+
+**Which channel brings the money.** The company website first at $138.18bn, then travel agents at $74.34bn, corporate partner programs at $57.42bn and referrals at $36.14bn. Those four add to $306.08bn against the $306.09bn card.
+
+**Which seat class.** Economy orbit $140bn, window pod $68bn, zero-g deluxe $61bn, lunar suite $23bn and VIP command deck $14bn, which adds to $306bn.
+
+**Which provider.** Five rows are fully visible in the provider table: spacex $85,839,000,332.6, blue origin $68,430,992,363.5, axiom space $42,480,266,616.0, orbital assembly $32,209,701,535.2 and rocket lab $18,663,154,884.0. Together they are $247.62bn, 80.9% of the $306,085,481,412.0 total row. The rest of the rows sit below the visible edge of the table, so no figure is quoted for them.
+
+**How the year runs.** Bookings by month stay between 47 and 80 across 2024 to 2026 with no trend either way, and revenue by month stays between $22bn and $28bn. The picture is a flat business rather than a growing one.
+
+## Two figures to read carefully
+
+**The revenue total.** $306.09bn is what the model computes, and it is consistent with the page around it: 9,020 bookings at an average ticket price of 33.93M is $306bn. It is not a market figure. The ticket prices in this extract run in the tens of millions each because the data is generated, so the total measures the generated price field. It is useful for comparing providers, channels and seat classes against each other, and for nothing else.
+
+**The Revenue% card.** It reads 100.0% because the measure divides total revenue by total revenue. It carries no information, and it is left in the screenshot exactly as the report stands.
+
+## Where the figures come from
+
+Every number above was read from the screenshots in `screenshots/`: the notebook run for the profile, the cleaning, the row counts and the correlations, and the report page for the cards and the charts. Nothing is estimated or rounded to a nicer number. Where a chart shows a rounded label, the label is what is quoted. Where a table row is cut off at the edge of the screenshot, no figure is given for it.
+
+One gap worth naming. The recorded run flagged outliers on `ticket_price_usd` alone, while `app.py` applies the IQR rule to six numeric columns. Running the app as it stands will remove a few more rows than the 9,020 recorded here, so that row count belongs to the run shown, not to a fresh one.
+
+## Running it
+
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The app needs a SQL Server instance holding the raw table. Its defaults are `.\SQLEXPRESS`, database `space tourism bookings`, source table `space_tourism_bookings` and target table `space_tourismB_clean`; all four are editable in the sidebar. No connection string or credential is stored in this repository.
