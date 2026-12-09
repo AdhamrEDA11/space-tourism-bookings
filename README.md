@@ -36,6 +36,7 @@ The extract was built as a test of exactly that. It is generated rather than exp
 
 One table, `dbo.space_tourism_bookings`, in a SQL Server database named `space tourism bookings`. One row per booking, 31 columns:
 
+- **Identity:** `booking_id`
 - **Passenger:** `passenger_name`, `age`, `nationality`, `medical_conditions_disclosed`, `previous_spaceflights`, `loyalty_tier`
 - **Flight:** `launch_provider`, `launch_site`, `destination`, `seat_class`, `crew_size`, `launch_date`
 - **Commercial:** `currency`, `ticket_price_usd`, `price_local_currency`, `payment_method`, `booking_channel`, `discount_code_used`, `referral_source`, `booking_created_at`
@@ -125,7 +126,7 @@ One page, `Overview`, on a dark theme with a title bar and three slicers: Year, 
 
 Every number above was read from the screenshots in `screenshots/`: the notebook run for the profile, the cleaning, the row counts and the correlations, and the report page for the cards and the charts. Nothing is estimated or rounded to a nicer number. Where a chart shows a rounded label, the label is what is quoted. Where a table row is cut off at the edge of the screenshot, no figure is given for it.
 
-One gap worth naming. The recorded run flagged outliers on `ticket_price_usd` alone, while `app.py` applies the IQR rule to six numeric columns. Running the app as it stands will remove a few more rows than the 9,020 recorded here, so that row count belongs to the run shown, not to a fresh one.
+One gap worth naming. The recorded run flagged outliers on `ticket_price_usd` alone, while `app.py` applies the IQR rule to six numeric columns. Running the app as it stands will remove more rows than the 9,020 recorded here, and the size of that difference has not been measured, so that row count belongs to the run shown and not to a fresh one.
 
 ## Running it
 
