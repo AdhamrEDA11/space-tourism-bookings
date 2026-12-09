@@ -10,7 +10,7 @@ This repository is the work that fixed it. `app.py` extracts the raw table, prof
 | --- | --- |
 | Rows in | 10,180, of which 10,000 are distinct `booking_id` values |
 | Rows out | 9,020 |
-| Columns | 31 in, 28 out |
+| Columns | 31 in, 29 out |
 | Rows removed | 1,160, 11.4% of the extract |
 | Missing cells | 20,027, across 13 columns |
 | Output table | `dbo.space_tourismB_clean` in the same database |
@@ -53,7 +53,7 @@ Six destinations, five seat classes, 24 launch providers and 24 launch sites app
 - **Impossible values.** `age` reached -5 at the bottom and 999 at the top. A single `ticket_price_usd` reached $14.46bn. `luggage_weight_kg` contained zeros, and `gforce_tolerance_score` and `health_clearance_score` ran past their ceilings.
 - **Dates.** `launch_date` and `booking_created_at` arrived in mixed formats, and some bookings were created after the launch they book, which is a lead time of minus something.
 - **Category text.** `booking_status` held 16 distinct spellings of four states: `Confirmed`, `CONFIRMED`, `cancelled`, `Pending Payment`, `pending payment`, `WAITLISTED` and the rest. `nationality` had 63 distinct values including `Indian` and `indian`. Provider names carried stray spaces (`" Virgin Galactic "`).
-- **Structural missingness.** `post_flight_rating` is empty for 8,662 rows because only a confirmed, already-flown booking has a rating. That is not damage to repair. Imputing it would have invented 8,662 opinions.
+- **Structural missingness.** `post_flight_rating` is empty for 8,662 rows because a booking only earns a rating once it has flown. Filling all 8,662 would have invented opinions about flights that never happened, so the pipeline fills it only where a rating should already exist, meaning a confirmed booking whose launch date has passed, and leaves every other row empty.
 - **Two price columns in different currencies.** `ticket_price_usd` and `price_local_currency` do not convert at one rate per currency: the implied rate averages 12.66 for USD, 18.62 for AED, 10.92 for EUR, 10.91 for GBP and 152.17 for JPY (screenshot 11). The pipeline reports that spread rather than silently "fixing" prices.
 
 ## The cleaning pipeline
@@ -78,14 +78,14 @@ Each rule carries a note that the cleaned profile shows next to the column it ch
 
 ## The output
 
-The recorded run took the table from 10,180 rows to 9,020 and wrote all 9,020 into `dbo.space_tourismB_clean` (screenshots 09, 10 and 18). 1,160 rows left the table, 11.4% of the extract: the 180 duplicates and 979 rows flagged as price outliers account for 1,159 of them, and the last row went on the negative-lead-time rule.
+The recorded run took the table from 10,180 rows to 9,020 and wrote all 9,020 into `dbo.space_tourismB_clean` (screenshots 09, 10 and 18). That run is the notebook's, and the last note on this page explains how it differs from a run of `app.py`. 1,160 rows left the table, 11.4% of the extract: the 180 duplicates and 979 rows flagged as price outliers account for 1,159 of them, and the last row went on the negative-lead-time rule.
 
 What changed, column by column:
 
 | | Raw | Cleaned |
 | --- | --- | --- |
 | Rows | 10,180 | 9,020 |
-| Columns | 31 | 28 |
+| Columns | 31 | 29 |
 | `age` range | -5 to 999 | 18 to 87 |
 | `ticket_price_usd` maximum | $14.46bn | $200.5M |
 | `booking_status` | 16 spellings of four states | `confirmed`, `cancelled`, `waitlisted`, `pending payment` |
@@ -95,7 +95,7 @@ What changed, column by column:
 
 The app keeps a before-and-after pair for every numeric and categorical column (screenshots 13 and 15), so each rule can be checked against the column it touched rather than taken on trust. The log-transformed view (screenshots 12 and 14) exists because the price and lead-time columns stay right-skewed after cleaning, and the shape is easier to read on a log scale.
 
-Two things the cleaned profile shows that the raw one could not. `post_flight_rating` is still empty for most rows by design: 1,342 of the 9,020 carry a rating, so any average rating is an average of those 1,342 and not of the whole table. And `crew_size` moves against `ticket_price_usd` at -0.68, the strongest relationship among the numeric columns: the larger the crew, the cheaper the seat (screenshot 17).
+Two things the cleaned profile shows that the raw one could not. `post_flight_rating` is still empty for most rows by design: 1,342 of the 9,020 carry a rating, so any average rating is an average of those 1,342 and not of the whole table, and some of the 1,342 were filled with the mean of the reported ones rather than reported by a passenger. And `crew_size` moves against `ticket_price_usd` at -0.68, the strongest relationship among the numeric columns: the larger the crew, the cheaper the seat (screenshot 17).
 
 ## The dashboard
 
@@ -105,7 +105,7 @@ One page, `Overview`, on a dark theme with a title bar and three slicers: Year, 
 
 **Status.** Confirmed 65%, Cancelled 12%, pending Payment 8%, Waitlisted 14%. The four gauges round to 99%, not 100%.
 
-**Who is flying.** 46-60 is the largest age group at 31%, then 36-45 at 33%, 26-35 at 20%, 18-25 at 9% and 60+ at 7%. On the cleaned data, 57.3% of passengers have flown before and 42.7% are on their first flight (screenshot 16).
+**Who is flying.** 36-45 is the largest age group at 33%, then 46-60 at 31%, 26-35 at 20%, 18-25 at 9% and 60+ at 7%. On the cleaned data, 57.3% of passengers have flown before and 42.7% are on their first flight (screenshot 16).
 
 **Which channel brings the money.** The company website first at $138.18bn, then travel agents at $74.34bn, corporate partner programs at $57.42bn and referrals at $36.14bn. Those four add to $306.08bn against the $306.09bn card.
 
@@ -113,11 +113,11 @@ One page, `Overview`, on a dark theme with a title bar and three slicers: Year, 
 
 **Which provider.** Five rows are fully visible in the provider table: spacex $85,839,000,332.6, blue origin $68,430,992,363.5, axiom space $42,480,266,616.0, orbital assembly $32,209,701,535.2 and rocket lab $18,663,154,884.0. Together they are $247.62bn, 80.9% of the $306,085,481,412.0 total row. The rest of the rows sit below the visible edge of the table, so no figure is quoted for them.
 
-**How the year runs.** Bookings by month stay between 47 and 80 across 2024 to 2026 with no trend either way, and revenue by month stays between $22bn and $28bn. The picture is a flat business rather than a growing one.
+**How the year runs.** The revenue waterfall runs on twelve month-name buckets between $22bn and $28bn, which add to the $306bn total within the rounding of the labels. The page's bookings-by-year-and-month line is not quoted here: its monthly points sit between 47 and 80, and points at that level cannot add up to the 9,020 the card reports, so that visual is not counting the same thing as the card.
 
 ## Two figures to read carefully
 
-**The revenue total.** $306.09bn is what the model computes, and it is consistent with the page around it: 9,020 bookings at an average ticket price of 33.93M is $306bn. It is not a market figure. The ticket prices in this extract run in the tens of millions each because the data is generated, so the total measures the generated price field. It is useful for comparing providers, channels and seat classes against each other, and for nothing else.
+**The revenue total.** $306.09bn is what the model computes, and it is consistent with the page around it: 9,020 bookings at an average ticket price of 33.93M is $306bn. Two things are worth knowing before quoting it. First, the card adds up the ticket price of every row in the cleaned table, so the 12% cancelled, 8% pending payment and 14% waitlisted bookings are inside the total. The page has no status filter, and the channel, seat-class and provider breakdowns each add to the same figure, so none of them is restricted to confirmed flights. Read it as the value booked, not the value collected. Second, the ticket prices run in the tens of millions each because the data is generated, so the total measures the generated price field rather than a market. It is good for comparing providers, channels and seat classes against each other, and for nothing else.
 
 **The Revenue% card.** It reads 100.0% because the measure divides total revenue by total revenue. It carries no information, and it is left in the screenshot exactly as the report stands.
 
