@@ -1,6 +1,8 @@
-# Space tourism bookings: a cleaning pipeline and a one-page Power BI overview
+[![The cover of the Space Tourism case study](images/00-cover.png)](docs/case-study.pdf)
 
-![The overview page of the space tourism report](screenshots/01-dashboard-overview.png)
+**[Read the case study (PDF)](docs/case-study.pdf)** · 7 pages, with the pipeline, the numbers and the limits
+
+# Space tourism bookings: a cleaning pipeline and a one-page Power BI overview
 
 A booking extract of 10,180 rows and 31 columns landed in SQL Server with duplicate bookings, an age column running from -5 to 999, dates in several formats, and a rating column that only means anything for flights that have already happened. Reported straight from that table, every total would have been wrong.
 
@@ -19,8 +21,10 @@ This repository is the work that fixed it. `app.py` extracts the raw table, prof
 
 ```
 README.md              this file
+images/00-cover.png    the cover of the case study
 app.py                 the Streamlit app: extract, profile, clean, re-profile, load
 requirements.txt       the packages app.py imports
+docs/case-study.pdf    the written case study, 7 pages
 screenshots/           the profile, the cleaning run, before and after, and the dashboard
 ```
 
@@ -46,6 +50,8 @@ One table, `dbo.space_tourism_bookings`, in a SQL Server database named `space t
 Six destinations, five seat classes, 24 launch providers and 24 launch sites appear in the data, which is what makes the category cleanup matter rather than being cosmetic.
 
 ## What the profile found
+
+**The dollar sign on every money figure below is the report's label, not a recorded currency.** The report shows the summed column with a dollar sign and names it `ticket_price_usd`, but that column and `price_local_currency` do not reconcile at one rate per currency (screenshot 11), so the currency is the report's label, not something this repository checks.
 
 `df.isnull().sum()`, `df.describe()`, `df.describe(include='O')` and a count plot per category, run on the raw table (screenshots 02 to 08):
 
@@ -99,6 +105,8 @@ The app keeps a before-and-after pair for every numeric and categorical column (
 Two things the cleaned profile shows that the raw one could not. `post_flight_rating` is still empty for most rows by design: 1,342 of the 9,020 carry a rating, so any average rating is an average of those 1,342 and not of the whole table, and some of the 1,342 were filled with the mean of the reported ones rather than reported by a passenger. And `crew_size` moves against `ticket_price_usd` at -0.68, the strongest relationship among the numeric columns: the larger the crew, the cheaper the seat (screenshot 17).
 
 ## The dashboard
+
+![The overview page of the space tourism report](screenshots/01-dashboard-overview.png)
 
 One page, `Overview`, on a dark theme with a title bar and three slicers: Year, nationality and Launch Site. Six cards across the top, then bookings by month, the age split, revenue by booking channel, revenue by seat class, revenue by month, revenue by launch provider, and four gauges for booking status.
 
