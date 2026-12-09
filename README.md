@@ -175,3 +175,7 @@ Table names are quoted before they go into the query, so the space in `space tou
 The raw table is not published, so a clone cannot produce one figure on this page. The app has nothing to extract until `dbo.space_tourism_bookings` exists in a database of its own, and the cleaned table `dbo.[space tourismB_clean]` cannot be rebuilt from the repository either. Everything quoted above was read from the screenshots in `screenshots/`, which record the run against the original database; they are evidence, not reproducible output. What a clone can do is read the code and the rules, and run the app against its own copy of the extract.
 
 One spelling note: `app.py`, this README and the Analysis & Design document name the cleaned table `space tourismB_clean`, with a space, which is the name the recorded run wrote. The case study spells it `space_tourismB_clean`, with an underscore, in one sentence.
+
+---
+
+Code in this repository is [MIT licensed](LICENSE). The written documents and images are © 2026 Adham Reda.
