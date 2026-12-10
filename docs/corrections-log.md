@@ -4,7 +4,7 @@
 
 ### Analysis & Design, 44 pages
 
-| Where | Originally said | Corrected proof | Why |
+| Where | Originally said | Now says | Why |
 | --- | --- | --- | --- |
 | pp. 3, 21, 37, 43, repeat-flight share | 57.3% of passengers have flown before; p. 43 described the repeat-flight share and the report card values as screenshot-only | 57.66% of bookings were made by repeat passengers, computed as 5,201 divided by 9,020. The card values remain screenshot-only | The numerator counts booking rows, not unique people. The full extract has 400 distinct names. The repeat share can be recomputed; the screenshot does not verify the DAX behind the cards. |
 | p. 20, `days_before_launch` | 0 to 899 days, median 448 | 15 to 899 days, median 448 | The cleaned lead-time minimum is 15 days; the maximum and median are unchanged. |
