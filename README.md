@@ -23,6 +23,18 @@ That case study is a finished PDF with no source behind it, so it stays as it wa
 | Missing cells | 20,027 in the case study, across 13 columns; 19,947 by the profile's own sum, as the Analysis & Design document shows |
 | Output table | `dbo.[space tourismB_clean]` in the same database |
 
+![The one-page Power BI report over the cleaned table.](screenshots/01-dashboard-overview.png)
+
+*The one-page Power BI report over the cleaned table.*
+
+**The question.** A booking table is only as good as its worst column: how many rows are real, which blanks mean no value, which numbers are impossible, and which spellings are the same category?
+
+**What it found.**
+- The run took 10,180 rows to 9,020: 180 exact duplicates and 979 price outliers out, age from -5 to 999 pulled back to 18 to 87, and 16 spellings of four booking states collapsed to four.
+- `post_flight_rating` is empty for most rows by design: 1,342 of the 9,020 carry a rating, so any average rating is an average of those 1,342 and not of the whole table.
+
+**Running it.** `pip install -r requirements.txt`, then `streamlit run app.py`; it needs a SQL Server instance with the raw table, and the sidebar takes the connection.
+
 ## What is in this repository
 
 ```
