@@ -27,6 +27,9 @@ That case study is a finished PDF with no source behind it, so it stays as it wa
 
 *The one-page Power BI report over the cleaned table.*
 
+**Dashboard PDF:** [`dashboard/Space-Tourism-Dashboard.pdf`](dashboard/Space-Tourism-Dashboard.pdf) · Static PDF of the 1-page Power BI report, exported 11 December 2026.
+
+
 **The question.** A booking table is only as good as its worst column: how many rows are real, which blanks mean no value, which numbers are impossible, and which spellings are the same category?
 
 **What it found.**
