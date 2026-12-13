@@ -41,15 +41,18 @@ That case study is a finished PDF with no source behind it, so it stays as it wa
 ## What is in this repository
 
 ```
-README.md                           this file
-images/00-analysis-and-design.png   the cover of the Analysis & Design document
-docs/analysis-and-design.pdf        the Analysis & Design document, 44 pages
-images/00-cover.png                 the cover of the case study
-app.py                              the Streamlit app: extract, profile, clean, re-profile, load
-requirements.txt                    the packages app.py imports
-docs/case-study.pdf                 the written case study, 7 pages
-screenshots/                        the profile, the cleaning run, before and after, and the dashboard
+README.md                                this file
+data/space_tourism_bookings_clean.csv    the cleaned table, 9,020 rows, as the Power BI model holds it
+images/00-analysis-and-design.png        the cover of the Analysis & Design document
+docs/analysis-and-design.pdf             the Analysis & Design document, 44 pages
+images/00-cover.png                      the cover of the case study
+app.py                                   the Streamlit app: extract, profile, clean, re-profile, load
+requirements.txt                         the packages app.py imports
+docs/case-study.pdf                      the written case study, 7 pages
+screenshots/                             the profile, the cleaning run, before and after, and the dashboard
 ```
+
+`data/space_tourism_bookings_clean.csv` is the cleaned table, not the source. It is what the recorded cleaning run wrote to `dbo.[space tourismB_clean]`, extracted row for row from the model inside `dashboard.pbix`: 9,020 rows by 30 columns, one row per booking, 9,020 distinct `booking_id` values. The 30th column is `Age Group`, which the Power BI model adds; the cleaning itself wrote 29. The raw 10,180-row extract it was cleaned from is still not published, so this file is the output of the cleaning and cannot stand in for its input.
 
 The Power BI file itself (746 KB) is not in this repository. `screenshots/01-dashboard-overview.png` is the page inside it.
 
@@ -108,7 +111,7 @@ Each rule carries a note that the cleaned profile shows next to the column it ch
 
 ## The output
 
-The recorded run took the table from 10,180 rows to 9,020 and wrote all 9,020 into `dbo.[space tourismB_clean]`. These run figures are read off screenshots 09, 10 and 18, because no notebook or run log is committed here. The last note on this page explains how that run differs from a run of `app.py`. 1,160 rows left the table, 11.4% of the extract: the 180 duplicates and 979 rows flagged as price outliers account for 1,159 of them, and the last row went on the negative-lead-time rule.
+The recorded run took the table from 10,180 rows to 9,020 and wrote all 9,020 into `dbo.[space tourismB_clean]`. Those figures are counted from the table itself rather than read off a screenshot: the model inside `dashboard.pbix` holds the cleaned table as it was loaded, 9,020 rows with 9,020 distinct `booking_id` values and 7,678 missing cells, every one of them in `post_flight_rating`. Screenshots 09, 10 and 18 record the same run. The last note on this page explains how that run differs from a run of `app.py`. 1,160 rows left the table, 11.4% of the extract: the 180 duplicates and 979 rows flagged as price outliers account for 1,159 of them, and the last row went on the negative-lead-time rule.
 
 What changed, column by column:
 
@@ -120,12 +123,12 @@ What changed, column by column:
 | `ticket_price_usd` maximum | $14.46bn | $200.5M |
 | `booking_status` | 16 spellings of four states | `confirmed`, `cancelled`, `waitlisted`, `pending payment` |
 | `nationality` | 63 values including `Indian` and `indian`, 291 blanks | lowercase throughout, `unknown` in place of blanks |
-| `days_before_launch` | does not exist | 0 to 899 days, median 448 |
+| `days_before_launch` | does not exist | 15 to 899 days, median 448 |
 | Missing cells | 20,027 | 7,678, all of them `post_flight_rating` |
 
 The app keeps a before-and-after pair for every numeric and categorical column (screenshots 13 and 15), so each rule can be checked against the column it touched rather than taken on trust. The log-transformed view (screenshots 12 and 14) exists because the price and lead-time columns stay right-skewed after cleaning, and the shape is easier to read on a log scale.
 
-Two things the cleaned profile shows that the raw one could not. `post_flight_rating` is still empty for most rows by design: 1,342 of the 9,020 carry a rating, so any average rating is an average of those 1,342 and not of the whole table, and some of the 1,342 were filled with the mean of the reported ones rather than reported by a passenger. And `crew_size` moves against `ticket_price_usd` at -0.68, the strongest relationship among the numeric columns: the larger the crew, the cheaper the seat (screenshot 17).
+Two things the cleaned profile shows that the raw one could not. `post_flight_rating` is still empty for most rows by design: 1,342 of the 9,020 carry a rating, so any average rating is an average of those 1,342 and not of the whole table, and some of the 1,342 were filled with the mean of the reported ones rather than reported by a passenger. And `crew_size` moves against `ticket_price_usd` at -0.676, the strongest relationship among the numeric columns: the larger the crew, the cheaper the seat. Both of those are counted from the cleaned table, not read off a chart.
 
 ## The dashboard
 
@@ -137,13 +140,13 @@ One page, `Overview`, on a dark theme with a title bar and three slicers: Year, 
 
 **Status.** Confirmed 65%, Cancelled 12%, pending Payment 8%, Waitlisted 14%. The four gauges round to 99%, not 100%.
 
-**Who is flying.** 36-45 is the largest age group at 33%, then 46-60 at 31%, 26-35 at 20%, 18-25 at 9% and 60+ at 7%. On the cleaned data, 57.3% of passengers have flown before and 42.7% are on their first flight (screenshot 16).
+**Who is flying.** 36-45 is the largest age group at 33%, then 46-60 at 31%, 26-35 at 20%, 18-25 at 9% and 60+ at 7%. On the cleaned data, 57.7% of passengers have flown before and 42.3% are on their first flight.
 
 **Which channel brings the money.** The company website first at $138.18bn, then travel agents at $74.34bn, corporate partner programs at $57.42bn and referrals at $36.14bn. Those four add to $306.08bn against the $306.09bn card.
 
 **Which seat class.** Economy orbit $140bn, window pod $68bn, zero-g deluxe $61bn, lunar suite $23bn and VIP command deck $14bn, which adds to $306bn.
 
-**Which provider.** Five rows are fully visible in the provider table: spacex $85,839,000,332.6, blue origin $68,430,992,363.5, axiom space $42,480,266,616.0, orbital assembly $32,209,701,535.2 and rocket lab $18,663,154,884.0. Together they are $247.62bn, 80.9% of the $306,085,481,412.0 total row. The rest of the rows sit below the visible edge of the table, so no figure is quoted for them.
+**Which provider.** Five rows are fully visible in the provider table: spacex $85,839,000,332.6, blue origin $68,430,992,363.5, axiom space $42,480,266,616.0, orbital assembly $32,209,701,535.2 and rocket lab $18,663,154,884.0. Together they are $247.62bn, 80.9% of the $306,085,481,412.0 total row. The sixth provider, virgin galactic, is cut off at the visible edge of the table; counted from the cleaned table it is $58,462,365,680.6.
 
 **How the year runs.** The revenue waterfall runs on twelve month-name buckets between $22bn and $28bn, which add to the $306bn total within the rounding of the labels. The page's bookings-by-year-and-month line is not quoted here: its monthly points sit between 47 and 80, and points at that level cannot add up to the 9,020 the card reports, so that visual is not counting the same thing as the card.
 
@@ -155,7 +158,9 @@ One page, `Overview`, on a dark theme with a title bar and three slicers: Year, 
 
 ## Where the figures come from
 
-Every number above was read from the screenshots in `screenshots/`: the cleaning-run screenshots for the profile, the cleaning, the row counts and the correlations, and the report page for the cards and the charts. No notebook that produces them is committed. Nothing is estimated or rounded to a nicer number. Where a chart shows a rounded label, the label is what is quoted. Where a table row is cut off at the edge of the screenshot, no figure is given for it.
+Numbers that describe the cleaned table are counted from the table itself. The model inside `dashboard.pbix` holds it as it was loaded, and `data/space_tourism_bookings_clean.csv` is that table extracted from the model, so a clone can recompute every cleaned-side figure on this page: 9,020 rows and 9,020 distinct `booking_id` values, 7,678 missing cells all in `post_flight_rating`, 1,342 rated rows, `age` from 18 to 87, `ticket_price_usd` topping out at $200,511,200, `crew_size` against price at -0.676, revenue of $306,085,481,412.0, the four channel totals, the five seat-class totals, and the provider rows.
+
+Numbers that describe the raw table still come from the screenshots in `screenshots/`, because the raw extract is not in this repository: the profile in screenshots 02 to 08, the duplicate count, the missing-cell counts, the impossible values and the 16 spellings of four states. Screenshots 09, 10, 16, 17 and 18 record the cleaning run and the before-and-after profiles. Nothing is estimated or rounded to a nicer number. Where a chart shows a rounded label, the label is what is quoted.
 
 One gap worth naming. The run in the screenshots flagged outliers on `ticket_price_usd` alone, while `app.py` applies the IQR rule to six numeric columns. Running the app as it stands will remove more rows than the 9,020 recorded here, and the size of that difference has not been measured, so that row count belongs to the run shown and not to a fresh one.
 
@@ -187,7 +192,7 @@ Table names are quoted before they go into the query, so the space in `space tou
 
 ### What cannot be reproduced without the source database
 
-The raw table is not published, so a clone cannot produce one figure on this page. The app has nothing to extract until `dbo.space_tourism_bookings` exists in a database of its own, and the cleaned table `dbo.[space tourismB_clean]` cannot be rebuilt from the repository either. Everything quoted above was read from the screenshots in `screenshots/`, which record the run against the original database; they are evidence, not reproducible output. What a clone can do is read the code and the rules, and run the app against its own copy of the extract.
+The raw table is not published, so the cleaning itself cannot be reproduced. The app has nothing to extract until `dbo.space_tourism_bookings` exists in a database of its own. What a clone can now do is recompute every number that describes the cleaned table, because `data/space_tourism_bookings_clean.csv` is that table, extracted from the model in `dashboard.pbix`. What it cannot do is run the rules over the 10,180-row input, or check that the cleaning removed the 1,160 rows it says it removed. Those raw-side numbers are the ones that still rest on the screenshots in `screenshots/`, which record the run against the original database.
 
 One spelling note: `app.py`, this README and the Analysis & Design document name the cleaned table `space tourismB_clean`, with a space, which is the name the recorded run wrote. The case study spells it `space_tourismB_clean`, with an underscore, in one sentence.
 
