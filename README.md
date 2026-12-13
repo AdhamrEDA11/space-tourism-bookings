@@ -42,7 +42,7 @@ That case study is a finished PDF with no source behind it, so it stays as it wa
 
 ```
 README.md                                this file
-data/space_tourism_bookings_clean.csv    the cleaned table, 9,020 rows, as the Power BI model holds it
+data/1-space_tourism_bookings_clean.csv  the cleaned table, 9,020 rows, as the Power BI model holds it
 images/00-analysis-and-design.png        the cover of the Analysis & Design document
 docs/analysis-and-design.pdf             the Analysis & Design document, 44 pages
 images/00-cover.png                      the cover of the case study
@@ -52,7 +52,7 @@ docs/case-study.pdf                      the written case study, 7 pages
 screenshots/                             the profile, the cleaning run, before and after, and the dashboard
 ```
 
-`data/space_tourism_bookings_clean.csv` is the cleaned table, not the source. It is what the recorded cleaning run wrote to `dbo.[space tourismB_clean]`, extracted row for row from the model inside `dashboard.pbix`: 9,020 rows by 30 columns, one row per booking, 9,020 distinct `booking_id` values. The 30th column is `Age Group`, which the Power BI model adds; the cleaning itself wrote 29. The raw 10,180-row extract it was cleaned from is still not published, so this file is the output of the cleaning and cannot stand in for its input.
+`data/1-space_tourism_bookings_clean.csv` is the cleaned table, not the source. It is what the recorded cleaning run wrote to `dbo.[space tourismB_clean]`, extracted row for row from the model inside `dashboard.pbix`: 9,020 rows by 30 columns, one row per booking, 9,020 distinct `booking_id` values. The 30th column is `Age Group`, which the Power BI model adds; the cleaning itself wrote 29. The raw 10,180-row extract it was cleaned from is still not published, so this file is the output of the cleaning and cannot stand in for its input.
 
 The Power BI file itself (746 KB) is not in this repository. `screenshots/01-dashboard-overview.png` is the page inside it.
 
@@ -158,7 +158,7 @@ One page, `Overview`, on a dark theme with a title bar and three slicers: Year, 
 
 ## Where the figures come from
 
-Numbers that describe the cleaned table are counted from the table itself. The model inside `dashboard.pbix` holds it as it was loaded, and `data/space_tourism_bookings_clean.csv` is that table extracted from the model, so a clone can recompute every cleaned-side figure on this page: 9,020 rows and 9,020 distinct `booking_id` values, 7,678 missing cells all in `post_flight_rating`, 1,342 rated rows, `age` from 18 to 87, `ticket_price_usd` topping out at $200,511,200, `crew_size` against price at -0.676, revenue of $306,085,481,412.0, the four channel totals, the five seat-class totals, and the provider rows.
+Numbers that describe the cleaned table are counted from the table itself. The model inside `dashboard.pbix` holds it as it was loaded, and `data/1-space_tourism_bookings_clean.csv` is that table extracted from the model, so a clone can recompute every cleaned-side figure on this page: 9,020 rows and 9,020 distinct `booking_id` values, 7,678 missing cells all in `post_flight_rating`, 1,342 rated rows, `age` from 18 to 87, `ticket_price_usd` topping out at $200,511,200, `crew_size` against price at -0.676, revenue of $306,085,481,412.0, the four channel totals, the five seat-class totals, and the provider rows.
 
 Numbers that describe the raw table still come from the screenshots in `screenshots/`, because the raw extract is not in this repository: the profile in screenshots 02 to 08, the duplicate count, the missing-cell counts, the impossible values and the 16 spellings of four states. Screenshots 09, 10, 16, 17 and 18 record the cleaning run and the before-and-after profiles. Nothing is estimated or rounded to a nicer number. Where a chart shows a rounded label, the label is what is quoted.
 
@@ -192,7 +192,7 @@ Table names are quoted before they go into the query, so the space in `space tou
 
 ### What cannot be reproduced without the source database
 
-The raw table is not published, so the cleaning itself cannot be reproduced. The app has nothing to extract until `dbo.space_tourism_bookings` exists in a database of its own. What a clone can now do is recompute every number that describes the cleaned table, because `data/space_tourism_bookings_clean.csv` is that table, extracted from the model in `dashboard.pbix`. What it cannot do is run the rules over the 10,180-row input, or check that the cleaning removed the 1,160 rows it says it removed. Those raw-side numbers are the ones that still rest on the screenshots in `screenshots/`, which record the run against the original database.
+The raw table is not published, so the cleaning itself cannot be reproduced. The app has nothing to extract until `dbo.space_tourism_bookings` exists in a database of its own. What a clone can now do is recompute every number that describes the cleaned table, because `data/1-space_tourism_bookings_clean.csv` is that table, extracted from the model in `dashboard.pbix`. What it cannot do is run the rules over the 10,180-row input, or check that the cleaning removed the 1,160 rows it says it removed. Those raw-side numbers are the ones that still rest on the screenshots in `screenshots/`, which record the run against the original database.
 
 One spelling note: `app.py`, this README and the Analysis & Design document name the cleaned table `space tourismB_clean`, with a space, which is the name the recorded run wrote. The case study spells it `space_tourismB_clean`, with an underscore, in one sentence.
 
